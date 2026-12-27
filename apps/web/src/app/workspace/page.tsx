@@ -27,6 +27,7 @@ import type {
 import { apiFetch, ApiClientError } from "@/lib/api";
 import { useAuth, useToast } from "@/components/providers";
 import { IntegrationStatusBadge } from "@/components/status-badge";
+import { LocalConverter } from "@/components/local-converter";
 
 const CATEGORIES: Array<{ value: ToolCategory; label: string }> = [
   { value: "VIDEO", label: "Video" },
@@ -370,15 +371,30 @@ function WorkspaceContent() {
               <p className="mt-3 text-xs leading-relaxed text-[var(--mf-muted)]">{inspection.notice}</p>
 
               {inspection.thumbnails.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {inspection.thumbnails.slice(0, 3).map((t) => (
-                    <img
-                      key={t.url}
-                      src={t.url}
-                      alt={`${inspection.title} (${t.label})`}
-                      loading="lazy"
-                      className="aspect-video w-full rounded-xl border border-[var(--mf-line)] object-cover"
-                    />
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {inspection.thumbnails.map((t) => (
+                    <div key={t.url} className="overflow-hidden rounded-xl border border-[var(--mf-line)] bg-[var(--mf-panel)]">
+                      <img
+                        src={t.url}
+                        alt={`${inspection.title} (${t.label})`}
+                        loading="lazy"
+                        className="aspect-video w-full object-cover"
+                      />
+                      <div className="flex items-center justify-between gap-2 p-2.5 text-xs">
+                        <span className="font-bold uppercase">
+                          {t.label} {t.width && t.height ? `(${t.width}×${t.height})` : ""}
+                        </span>
+                        <a
+                          href={t.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          download
+                          className="rounded-lg bg-[var(--mf-soft)] px-2.5 py-1 font-bold text-[var(--mf-blue)] hover:underline"
+                        >
+                          Open / Save JPG
+                        </a>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
@@ -516,6 +532,8 @@ function WorkspaceContent() {
           </div>
         )}
       </div>
+
+      <LocalConverter />
     </div>
   );
 }

@@ -64,17 +64,67 @@ export async function inspectYouTubeUrl(params: {
   }
 
   if (!env.YOUTUBE_API_KEY) {
+    // Official public YouTube oEmbed + public thumbnail CDN (no API key required; no stream downloading)
+    let title = `YouTube Video (${videoId})`;
+    let author: string | undefined;
+    try {
+      const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(
+        `https://www.youtube.com/watch?v=${videoId}`
+      )}&format=json`;
+      const oembedRes = await fetch(oembedUrl, { signal: AbortSignal.timeout(6000) });
+      if (oembedRes.ok) {
+        const oembed = (await oembedRes.json()) as { title?: string; author_name?: string };
+        if (oembed.title) title = oembed.title;
+        if (oembed.author_name) author = oembed.author_name;
+      }
+    } catch {
+      // Fallback to video ID title if oEmbed times out
+    }
+
+    const candidates: Array<{ label: string; width: number; height: number; file: string }> = [
+      { label: "maxres", width: 1280, height: 720, file: "maxresdefault.jpg" },
+      { label: "sd", width: 640, height: 480, file: "sddefault.jpg" },
+      { label: "high", width: 480, height: 360, file: "hqdefault.jpg" },
+      { label: "medium", width: 320, height: 180, file: "mqdefault.jpg" }
+    ];
+
+    const thumbEntries: Array<{ label: string; url: string; width?: number; height?: number }> = [];
+    await Promise.all(
+      candidates.map(async (c) => {
+        const url = `https://i.ytimg.com/vi/${videoId}/${c.file}`;
+        try {
+          const head = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(4000) });
+          if (head.ok) {
+            thumbEntries.push({ label: c.label, url, width: c.width, height: c.height });
+          }
+        } catch {
+          // Skip unavailable variant
+        }
+      })
+    );
+    thumbEntries.sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
+
     return {
       platform: "youtube",
       sourceType: "URL",
-      integrationStatus: "REQUIRES_AUTHORIZATION",
+      integrationStatus: thumbEntries.length > 0 ? "CONNECTED" : "AVAILABLE",
       sourceUrl: params.sourceUrl,
       externalId: videoId,
-      title: `YouTube Video (${videoId})`,
-      thumbnails: [],
-      supportedOptions: [],
+      title,
+      author,
+      thumbnails: thumbEntries,
+      supportedOptions: thumbEntries.map((t) => ({
+        id: `thumb_${t.label}`,
+        label: `${t.label.toUpperCase()} Thumbnail`,
+        detail: t.width && t.height ? `${t.width} × ${t.height}px • Official JPG` : "Official thumbnail",
+        mimeType: "image/jpeg",
+        resolution: t.width && t.height ? `${t.width}x${t.height}` : undefined,
+        available: true
+      })),
       notice:
-        "YouTube Data API v3 key (YOUTUBE_API_KEY) is not configured on this server. Add your official API key in environment variables to retrieve live metadata and thumbnails. Unauthorized downloading is intentionally disabled.",
+        params.toolCategory === "AUDIO" || params.toolCategory === "VIDEO"
+          ? "Official video title and verified thumbnails are loaded below via YouTube oEmbed (no API key needed). Video/audio stream ripping from YouTube URLs is disabled to comply with YouTube & Play Store policies — use the Instant Local Converter below for files you own."
+          : "Official video details and verified thumbnails retrieved via YouTube oEmbed (no API key required).",
       canProcess: false
     };
   }
