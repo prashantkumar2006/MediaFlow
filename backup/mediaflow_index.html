@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f9fc">
+<title>MediaFlow — All your media tools</title>
+<style>
+:root{--bg:#f7f9fc;--panel:#fff;--ink:#10213d;--muted:#6c7b91;--line:#dce7f3;--blue:#1685e8;--blue2:#56b8ff;--soft:#eaf5ff;--shadow:0 18px 55px rgba(32,76,125,.09)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:hidden}
+button,input,select{font:inherit}button{cursor:pointer}.ambient{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:radial-gradient(circle at 10% 5%,#e4f3ff 0,transparent 34%),radial-gradient(circle at 90% 30%,#e9eaff 0,transparent 32%),linear-gradient(180deg,#fbfdff,#f5f8fc)}
+.orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.55;animation:float 12s ease-in-out infinite}.orb.one{width:250px;height:250px;background:radial-gradient(circle,#bce5ff,transparent 70%);top:90px;left:-100px}.orb.two{width:330px;height:330px;background:radial-gradient(circle,#d9d7ff,transparent 70%);top:370px;right:-160px;animation-delay:-4s}.orb.three{width:180px;height:180px;background:radial-gradient(circle,#b7f0ed,transparent 70%);bottom:40px;left:35%;animation-delay:-7s}
+@keyframes float{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(24px,-26px,0) scale(1.08)}}
+.wrap{width:min(1100px,calc(100% - 32px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(210,225,241,.8)}.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800;letter-spacing:-.8px}.brandmark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#1685e8,#73c5ff);display:grid;place-items:center;color:white;box-shadow:0 8px 18px #1685e844}.navright{display:flex;gap:10px;align-items:center}.pill{border:1px solid var(--line);background:#ffffffb8;padding:9px 14px;border-radius:30px;color:var(--ink);font-size:13px;font-weight:650}
+.hero{text-align:center;padding:72px 0 36px;position:relative}.eyebrow{display:inline-flex;align-items:center;gap:7px;background:#e8f4ff;border:1px solid #d5eaff;color:#1476cc;padding:8px 13px;border-radius:30px;font-size:12px;font-weight:750;letter-spacing:.3px}.dot{width:7px;height:7px;border-radius:50%;background:#1b9cf0;box-shadow:0 0 0 4px #1b9cf022}.hero h1{font-size:clamp(38px,7vw,68px);line-height:1.04;letter-spacing:-3px;margin:22px auto 14px;max-width:780px}.gradient{background:linear-gradient(100deg,#1176d4,#36a9e9 55%,#7d7ce8);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:16px;line-height:1.7;max-width:600px;margin:0 auto}.hero-actions{display:flex;justify-content:center;gap:10px;margin-top:25px;flex-wrap:wrap}
+.btn{border:0;border-radius:13px;padding:13px 18px;font-weight:750;transition:.22s transform,.22s box-shadow,.22s background}.btn:hover{transform:translateY(-2px)}.primary{background:linear-gradient(110deg,#147ddd,#36a7ef);color:white;box-shadow:0 10px 22px #1685e833}.secondary{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.section-head{display:flex;justify-content:space-between;align-items:end;margin:30px 0 17px;gap:12px}.section-head h2{font-size:23px;letter-spacing:-.8px;margin:0}.section-head p{margin:5px 0 0;color:var(--muted);font-size:13px}.platforms{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.platform{display:flex;align-items:center;gap:14px;text-align:left;padding:18px;background:#ffffffd9;border:1px solid var(--line);border-radius:20px;box-shadow:0 7px 25px rgba(37,83,132,.035);transition:.25s;min-height:94px}.platform:hover{transform:translateY(-4px);border-color:#a8d6ff;box-shadow:var(--shadow)}.picon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:23px;font-weight:850;color:white;flex-shrink:0}.yt{background:#ff3445}.ig{background:linear-gradient(135deg,#7d42d8,#ed4c83,#ffb44d)}.fb{background:#1877f2}.tt{background:#111;color:#fff;text-shadow:2px 1px #00d5e8,-2px -1px #ff315c}.sc{background:#ffdf36;color:#111}.xx{background:#111}.ptext{flex:1}.ptext b{display:block;font-size:15px}.ptext small{display:block;color:var(--muted);margin-top:4px;font-size:12px}.chev{font-size:24px;color:#238bdc}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0 60px}.feature{padding:20px;border:1px solid var(--line);border-radius:18px;background:#ffffffbd}.ficon{width:38px;height:38px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:#1685e8;font-size:18px}.feature h3{font-size:15px;margin:13px 0 6px}.feature p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+.view{display:none;padding:38px 0 70px;min-height:75vh}.view.active{display:block;animation:appear .45s ease both}@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}.back{border:0;background:transparent;color:#277fc5;font-weight:700;padding:8px 0;margin-bottom:18px}.viewtitle{text-align:center;margin:10px auto 28px}.viewtitle h2{font-size:clamp(27px,5vw,42px);letter-spacing:-1.5px;margin:0 0 8px}.viewtitle p{color:var(--muted);margin:0;font-size:14px}.toolgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:760px;margin:auto}.tool{padding:21px;border:1px solid var(--line);border-radius:19px;background:#fff;text-align:left;transition:.22s}.tool:hover{border-color:#9ed2ff;transform:translateY(-3px);box-shadow:var(--shadow)}.tool .ficon{margin-bottom:13px}.tool b{display:block;font-size:16px}.tool small{color:var(--muted);display:block;line-height:1.5;margin-top:6px}
+.flowcard{max-width:700px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(18px,4vw,32px);box-shadow:var(--shadow)}.flowtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.flowtop strong{font-size:14px}.stepbadge{background:#eaf5ff;color:#167bd0;padding:7px 10px;border-radius:30px;font-size:11px;font-weight:800}.progress{height:6px;background:#edf2f7;border-radius:20px;display:flex;gap:5px;overflow:hidden;margin-bottom:27px}.progress span{height:100%;flex:1;background:#e5edf5;border-radius:20px}.progress span.done{background:linear-gradient(90deg,#1685e8,#69c3ff)}.step h3{font-size:23px;letter-spacing:-.7px;margin:0 0 8px}.step .hint{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 19px}.field{width:100%;padding:15px;border:1px solid #d8e4f0;border-radius:13px;background:#fbfdff;outline:none;color:var(--ink)}.field:focus{border-color:#5aaef0;box-shadow:0 0 0 4px #1685e818}.actions{display:flex;justify-content:space-between;gap:10px;margin-top:23px}.actions .btn{min-width:120px}.choicegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.choice{border:1px solid var(--line);border-radius:13px;background:#fff;padding:14px;text-align:left;color:var(--ink)}.choice.selected{border-color:#278fe1;background:#eff8ff;box-shadow:0 0 0 3px #1685e812}.choice b{display:block;font-size:14px}.choice small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.notice{background:#f0f8ff;border:1px solid #d8edff;color:#35688f;border-radius:12px;padding:12px;font-size:12px;line-height:1.55;margin-top:14px}.resultbox{padding:20px;text-align:center;background:#f5fbff;border:1px dashed #a9d7fb;border-radius:16px}.resulticon{font-size:35px}.resultbox h3{margin:8px 0}.resultbox p{font-size:13px;color:var(--muted);line-height:1.6}.spinner{width:38px;height:38px;border:4px solid #dceeff;border-top-color:#1685e8;border-radius:50%;margin:10px auto 16px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.footer{border-top:1px solid var(--line);padding:25px 0 35px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#10213d;color:white;padding:12px 17px;border-radius:12px;font-size:13px;box-shadow:var(--shadow);transition:.25s;z-index:10}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){.platforms{grid-template-columns:1fr}.features{grid-template-columns:1fr}.hero{padding:52px 0 25px}.hero h1{letter-spacing:-2px}.section-head{align-items:start;flex-direction:column}.nav{height:66px}.platform{min-height:82px}.picon{width:44px;height:44px}.toolgrid{grid-template-columns:1fr}.footer{justify-content:center;text-align:center}.choicegrid{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="ambient"><div class="orb one"></div><div class="orb two"></div><div class="orb three"></div></div>
+<header class="wrap nav">
+  <div class="brand"><span class="brandmark">M</span> MediaFlow</div>
+  <div class="navright"><span class="pill">All-in-one media tools</span></div>
+</header>
+<main class="wrap">
+  <section id="home" class="view active">
+    <div class="hero">
+      <span class="eyebrow"><i class="dot"></i> SIMPLE • CLEAN • FAST</span>
+      <h1>Your media tools.<br><span class="gradient">All in one place.</span></h1>
+      <p>Choose a platform and the tool you need. Follow clear steps from link entry to your result.</p>
+      <div class="hero-actions"><button class="btn primary" onclick="document.getElementById('platformHeading').scrollIntoView({behavior:'smooth'})">Explore tools ↓</button><button class="btn secondary" onclick="showInfo()">How it works</button></div>
+    </div>
+    <div class="section-head" id="platformHeading"><div><h2>Choose a platform</h2><p>Select a platform to see its available tools.</p></div></div>
+    <div class="platforms">
+      <button class="platform" onclick="openPlatform('YouTube')"><span class="picon yt">▶</span><span class="ptext"><b>YouTube</b><small>Video • Audio • Thumbnail • Transcript</small></span><span class="chev">›</span></button>
+      <button class="platform" onclick="openPlatform('Instagram')"><span class="picon ig">◎</span><span class="ptext"><b>Instagram</b><small>Supported public media tools</small></span><span class="chev">›</span></button>
+      <button class="platform" onclick="openPlatform('Facebook')"><span class="picon fb">f</span><span class="ptext"><b>Facebook</b><small>Supported public media tools</small></span><span class="chev">›</span></button>
+      <button class="platform" onclick="openPlatform('TikTok')"><span class="picon tt">♪</span><span class="ptext"><b>TikTok</b><small>Supported public media tools</small></span><span class="chev">›</span></button>
+      <button class="platform" onclick="openPlatform('Snapchat')"><span class="picon sc">👻</span><span class="ptext"><b>Snapchat</b><small>Supported media you can access</small></span><span class="chev">›</span></button>
+      <button class="platform" onclick="openPlatform('X / Twitter')"><span class="picon xx">𝕏</span><span class="ptext"><b>X / Twitter</b><small>Supported public media tools</small></span><span class="chev">›</span></button>
+    </div>
+    <div class="section-head"><div><h2>Made to feel effortless</h2><p>A guided experience at every step.</p></div></div>
+    <div class="features">
+      <article class="feature"><div class="ficon">✦</div><h3>Step-by-step guidance</h3><p>Clear instructions, progress indicators and helpful error messages throughout the flow.</p></article>
+      <article class="feature"><div class="ficon">▤</div><h3>Quality information</h3><p>Show only formats and resolutions actually provided by an authorized media source.</p></article>
+      <article class="feature"><div class="ficon">◉</div><h3>Mobile-first design</h3><p>Comfortable controls, clean cards and fluid motion on smaller screens.</p></article>
+    </div>
+  </section>
+
+  <section id="platform" class="view">
+    <button class="back" onclick="goHome()">← Back to platforms</button>
+    <div class="viewtitle"><h2 id="platformTitle">YouTube tools</h2><p>Choose what you want to do. The next screen will guide you.</p></div>
+    <div id="toolGrid" class="toolgrid"></div>
+    <div class="notice" style="max-width:760px;margin:20px auto 0">Use this service only for media you own, have permission to use, or are otherwise legally allowed to process. Platform restrictions and creator rights still apply.</div>
+  </section>
+
+  <section id="workflow" class="view">
+    <button class="back" onclick="backToTools()">← Back to tools</button>
+    <div class="viewtitle"><h2 id="flowTitle">Guided process</h2><p>Complete each step to reach your result.</p></div>
+    <div class="flowcard">
+      <div class="flowtop"><strong id="flowLabel">Video workflow</strong><span class="stepbadge" id="stepBadge">STEP 1 OF 4</span></div>
+      <div class="progress" id="progress"></div>
+      <div id="stepContent" class="step"></div>
+      <div class="actions"><button class="btn secondary" id="prevBtn" onclick="prevStep()">Back</button><button class="btn primary" id="nextBtn" onclick="nextStep()">Continue →</button></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap footer"><span>© 2026 MediaFlow • Concept prototype</span><span>Clean design. Clear steps. Responsible media use.</span></footer>
+<div class="toast" id="toast"></div>
+<script>
+const toolsByPlatform={
+"YouTube":[["video","YouTube Video","Review available formats and quality."],["audio","YouTube to MP3","Prepare audio from media you are authorized to use."],["image","YouTube Thumbnail","Preview available thumbnail images."],["text","YouTube Transcription","Create text from captions or permitted audio."]],
+"Instagram":[["video","Instagram Video","Work with media you own or are permitted to save."],["image","Instagram Image","View supported image options."],["text","Instagram Transcription","Transcribe permitted video or audio."]],
+"Facebook":[["video","Facebook Video","Work with media you are permitted to access."],["audio","Audio","Process an authorized audio source."],["text","Transcription","Create a text transcript where supported."]],
+"TikTok":[["video","TikTok Video","View supported media options."],["audio","Audio","Process an authorized audio source."],["text","Transcription","Transcribe permitted content."]],
+"Snapchat":[["video","Snapchat Video","Use your own saved or authorized media."],["image","Snapchat Image","Work with your own accessible images."],["text","Transcription","Transcribe permitted media."]],
+"X / Twitter":[["video","X Video","View supported public media options."],["audio","Audio","Process authorized audio."],["text","Transcription","Transcribe permitted media."]]
+};
+let platform="YouTube",tool=null,step=0,selectedQuality="1080p",sourceUrl="";
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
+function goHome(){show('home')}
+function openPlatform(name){platform=name;document.getElementById('platformTitle').textContent=name+' tools';const grid=document.getElementById('toolGrid');grid.innerHTML='';toolsByPlatform[name].forEach(([icon,title,desc])=>{const b=document.createElement('button');b.className='tool';b.innerHTML=`<div class="ficon">${iconGlyph(icon)}</div><b>${title}</b><small>${desc}</small>`;b.onclick=()=>startTool(title,icon);grid.appendChild(b)});show('platform')}
+function iconGlyph(x){return ({video:'▶',audio:'♫',image:'▧',text:'≡'})[x]||'✦'}
+function backToTools(){show('platform')}
+function startTool(title,type){tool={title,type};step=0;sourceUrl='';selectedQuality='1080p';document.getElementById('flowTitle').textContent=title;document.getElementById('flowLabel').textContent=platform+' • '+title;show('workflow');renderStep()}
+function totalSteps(){return tool.type==='image'?3:tool.type==='text'?4:4}
+function renderStep(){
+ const total=totalSteps();document.getElementById('stepBadge').textContent=`STEP ${step+1} OF ${total}`;
+ document.getElementById('progress').innerHTML=Array.from({length:total},(_,i)=>`<span class="${i<=step?'done':''}"></span>`).join('');
+ const c=document.getElementById('stepContent');let html='';
+ if(step===0){html=`<h3>Step 1: Paste the media URL</h3><p class="hint">Copy the link from ${platform} and paste it below. Only continue with content you are allowed to use.</p><input class="field" id="urlInput" type="url" placeholder="https://..." value="${escapeHtml(sourceUrl)}"><div class="notice">Tip: Open the post or video, use its Share option, then copy the link. This prototype does not fetch or download media yet.</div>`}
+ else if(step===1 && tool.type!=='image'){html=`<h3>Step 2: Choose your option</h3><p class="hint">${tool.type==='text'?'Choose the transcript language.':'Choose a format or quality preference. Actual availability must be confirmed by the connected authorized source.'}</p><div class="choicegrid">${(tool.type==='text'?[['Auto detect','Detect spoken language'],['English','English transcript'],['Hindi','Hindi transcript'],['Other','Choose later']]:tool.type==='audio'?[['MP3','Common audio format'],['M4A','If source supports it'],['High quality','Best available source quality'],['Standard','Smaller file preference']]:[['1080p','Full HD'],['720p','HD'],['480p','SD'],['Source maximum','Highest available source quality']]).map(([a,b])=>`<button class="choice ${selectedQuality===a?'selected':''}" onclick="pick('${a.replace(/'/g,"\\'")}',this)"><b>${a}</b><small>${b}</small></button>`).join('')}</div><div class="notice">Resolution options depend on the original source. If the source is 1080p, higher resolutions cannot be created by selecting 4K or 8K.</div>`}
+ else if(step===1 && tool.type==='image'){html=`<h3>Step 2: Preview thumbnail options</h3><p class="hint">A connected source can return the thumbnail sizes that are actually available.</p><div class="resultbox"><div class="resulticon">▧</div><b>Thumbnail preview placeholder</b><p>Preview and available image dimensions will appear here after a permitted source integration is connected.</p></div>`}
+ else if(step===2 && tool.type==='image'){html=`<h3>Step 3: Save image</h3><p class="hint">Choose an available thumbnail size from the connected source.</p><div class="choicegrid"><button class="choice selected"><b>Largest available</b><small>Use the highest source resolution</small></button><button class="choice"><b>Standard</b><small>Smaller image option</small></button></div>`}
+ else if(step===2){html=`<h3>Step 3: Review details</h3><p class="hint">Before processing, confirm the request. Real title, duration, file size and available quality will be supplied by the backend integration.</p><div class="resultbox"><div class="resulticon">⌁</div><b>Ready for source check</b><p>Selected option: ${escapeHtml(selectedQuality)}<br>Platform: ${escapeHtml(platform)}<br>Link: ${escapeHtml(sourceUrl)}</p></div>`}
+ else if(step===3){html=`<h3>Step 4: Result</h3><div class="resultbox"><div class="resulticon">✓</div><b>Frontend demo complete</b><p>This is a UI prototype only. No file has been downloaded and no transcript has been generated. Connect an authorized backend to enable real processing.</p><button class="btn secondary" onclick="showToast('Backend connection is required for real processing.')">Check integration status</button></div>`}
+ c.innerHTML=html;
+ document.getElementById('prevBtn').style.visibility=step===0?'hidden':'visible';
+ document.getElementById('nextBtn').textContent=step===total-1?'Finish':'Continue →';
+}
+function pick(v,el){selectedQuality=v;document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));el.classList.add('selected')}
+function nextStep(){
+ if(step===0){const input=document.getElementById('urlInput');sourceUrl=input.value.trim();if(!sourceUrl){showToast('Please paste a URL first.');return}try{new URL(sourceUrl)}catch(e){showToast('Please enter a valid URL.');return}}
+ if(step===totalSteps()-1){showToast('Demo finished.');backToTools();return}
+ step++;renderStep()
+}
+function prevStep(){if(step>0){step--;renderStep()}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function showInfo(){showToast('Choose a platform, select a tool, then follow each guided step.')}
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+groups:
+  - name: mediaflow-production-alerts
+    rules:
+      - alert: MediaFlowApiDown
+        expr: up{job="mediaflow-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MediaFlow API is unreachable"
+
+      - alert: MediaFlowHighJobFailureRate
+        expr: rate(mediaflow_jobs_failed_total[10m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated background media processing failure rate"
+
+      - alert: MediaFlowQueueBacklogHigh
+        expr: mediaflow_queue_waiting_jobs > 200
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "BullMQ waiting queue exceeds 200 jobs — consider scaling worker ECS tasks"
+
+      - alert: MediaFlowDbConnectionIssues
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL instance is unreachable"

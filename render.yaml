@@ -1,0 +1,142 @@
+# Render Blueprint for one-click MediaFlow deployment
+# Docs: https://render.com/docs/blueprint-spec
+# Note: Fill `sync: false` secrets in Render Dashboard after importing.
+
+databases:
+  - name: mediaflow-postgres
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+
+services:
+  - type: keyvalue
+    name: mediaflow-redis
+    plan: starter
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: mediaflow-api
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /health
+    preDeployCommand: pnpm --filter @mediaflow/api prisma:deploy && pnpm --filter @mediaflow/api prisma:seed
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: production
+      - key: API_PORT
+        value: "4000"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mediaflow-postgres
+          property: connectionString
+      - key: DIRECT_DATABASE_URL
+        fromDatabase:
+          name: mediaflow-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: mediaflow-redis
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: r2
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: EMAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: STT_PROVIDER
+        value: disabled
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+  - type: worker
+    name: mediaflow-worker
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile.worker
+    dockerContext: .
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mediaflow-postgres
+          property: connectionString
+      - key: DIRECT_DATABASE_URL
+        fromDatabase:
+          name: mediaflow-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: mediaflow-redis
+          property: connectionString
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ENDPOINT
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: STT_PROVIDER
+        value: disabled
+      - key: OPENAI_API_KEY
+        sync: false
+
+  - type: web
+    name: mediaflow-web
+    runtime: docker
+    dockerfilePath: ./infrastructure/docker/Dockerfile.web
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPPORT_EMAIL
+        sync: false
+      - key: NEXT_PUBLIC_LEGAL_EMAIL
+        sync: false

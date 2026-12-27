@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds
+.next/
+dist/
+out/
+build/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+google-services.json
+service-account*.json
+
+# Android build artifacts
+apps/android/android/build/
+apps/android/android/app/build/
+apps/android/android/.gradle/
+apps/android/android/local.properties
+*.apk
+*.aab
+
+# Logs & OS
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+tmp/
+/tmp/mediaflow-worker

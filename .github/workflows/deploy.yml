@@ -1,0 +1,50 @@
+name: Deploy Production (AWS ECS + ECR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required deployment secrets are configured
+        run: |
+          if [ -z "${{ secrets.AWS_REGION }}" ] || [ -z "${{ secrets.ECR_REGISTRY }}" ]; then
+            echo "Configure AWS_REGION, AWS_ROLE_ARN, and ECR_REGISTRY secrets in GitHub Environment settings."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push API, Worker, and Web images
+        env:
+          REGISTRY: ${{ secrets.ECR_REGISTRY }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.api -t $REGISTRY/mediaflow-api:$TAG .
+          docker push $REGISTRY/mediaflow-api:$TAG
+          docker build -f infrastructure/docker/Dockerfile.worker -t $REGISTRY/mediaflow-worker:$TAG .
+          docker push $REGISTRY/mediaflow-worker:$TAG
+          docker build -f infrastructure/docker/Dockerfile.web -t $REGISTRY/mediaflow-web:$TAG .
+          docker push $REGISTRY/mediaflow-web:$TAG
