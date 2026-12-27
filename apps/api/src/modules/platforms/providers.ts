@@ -123,9 +123,9 @@ export async function inspectYouTubeUrl(params: {
       })),
       notice:
         params.toolCategory === "AUDIO" || params.toolCategory === "VIDEO"
-          ? "Official video title and verified thumbnails are loaded below via YouTube oEmbed (no API key needed). Video/audio stream ripping from YouTube URLs is disabled to comply with YouTube & Play Store policies — use the Instant Local Converter below for files you own."
+          ? "Official video title and verified thumbnails are loaded below via YouTube oEmbed (no API key needed). Video/audio stream ripping from YouTube URLs is disabled to comply with YouTube & Play Store policies — use the Instant Browser Converter below for files you own."
           : "Official video details and verified thumbnails retrieved via YouTube oEmbed (no API key required).",
-      canProcess: false
+      canProcess: thumbEntries.length > 0
     };
   }
 

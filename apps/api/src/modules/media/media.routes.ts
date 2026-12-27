@@ -10,6 +10,43 @@ import {
 } from "../platforms/providers.js";
 
 export async function mediaRoutes(fastify: FastifyInstance) {
+  const THUMB_VARIANTS: Record<string, string> = {
+    maxres: "maxresdefault.jpg",
+    sd: "sddefault.jpg",
+    high: "hqdefault.jpg",
+    medium: "mqdefault.jpg"
+  };
+
+  fastify.get(
+    "/thumbnail-download",
+    { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      const q = req.query as { videoId?: string; variant?: string };
+      const videoId = q.videoId?.trim() || "";
+      const variant = q.variant?.trim().toLowerCase() || "high";
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+        throw AppError.badRequest("Invalid YouTube video ID.");
+      }
+      const file = THUMB_VARIANTS[variant];
+      if (!file) {
+        throw AppError.badRequest("Unsupported thumbnail variant.");
+      }
+      const url = `https://i.ytimg.com/vi/${videoId}/${file}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) {
+        throw AppError.notFound("Requested official thumbnail variant is not available.");
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      reply.header("Content-Type", "image/jpeg");
+      reply.header(
+        "Content-Disposition",
+        `attachment; filename="youtube-${videoId}-${variant}.jpg"`
+      );
+      reply.header("Cache-Control", "public, max-age=3600");
+      return reply.send(buf);
+    }
+  );
+
   fastify.post(
     "/inspect",
     {

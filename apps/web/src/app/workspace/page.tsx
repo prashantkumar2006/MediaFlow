@@ -24,7 +24,7 @@ import type {
   SourceType,
   ToolCategory
 } from "@mediaflow/types";
-import { apiFetch, ApiClientError } from "@/lib/api";
+import { API_URL, apiFetch, ApiClientError } from "@/lib/api";
 import { useAuth, useToast } from "@/components/providers";
 import { IntegrationStatusBadge } from "@/components/status-badge";
 import { LocalConverter } from "@/components/local-converter";
@@ -147,13 +147,35 @@ function WorkspaceContent() {
   }
 
   async function handleSubmitJob() {
+    if (!selectedOptionId) {
+      setErrorMsg("Select an available output option.");
+      return;
+    }
+
+    // Direct official YouTube thumbnail download (no queue, no Redis, no login required)
+    if (
+      sourceType === "URL" &&
+      platform === "youtube" &&
+      inspection?.externalId &&
+      selectedOptionId.startsWith("thumb_")
+    ) {
+      const variant = selectedOptionId.replace(/^thumb_/, "");
+      const dlUrl = `${API_URL}/media/thumbnail-download?videoId=${encodeURIComponent(
+        inspection.externalId
+      )}&variant=${encodeURIComponent(variant)}`;
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `youtube-${inspection.externalId}-${variant}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      pushToast(`Downloading ${variant.toUpperCase()} thumbnail…`, "success");
+      return;
+    }
+
     if (!user) {
       pushToast("Sign in to submit a processing job.", "error");
       router.push("/auth/login");
-      return;
-    }
-    if (!selectedOptionId) {
-      setErrorMsg("Select an available output option.");
       return;
     }
     if (!rightsAttested) {
@@ -385,13 +407,17 @@ function WorkspaceContent() {
                           {t.label} {t.width && t.height ? `(${t.width}×${t.height})` : ""}
                         </span>
                         <a
-                          href={t.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          href={
+                            inspection.externalId
+                              ? `${API_URL}/media/thumbnail-download?videoId=${encodeURIComponent(
+                                  inspection.externalId
+                                )}&variant=${encodeURIComponent(t.label)}`
+                              : t.url
+                          }
                           download
                           className="rounded-lg bg-[var(--mf-soft)] px-2.5 py-1 font-bold text-[var(--mf-blue)] hover:underline"
                         >
-                          Open / Save JPG
+                          Download JPG
                         </a>
                       </div>
                     </div>
@@ -521,12 +547,24 @@ function WorkspaceContent() {
               </button>
               <button
                 type="button"
-                disabled={busy || !rightsAttested}
+                disabled={
+                  busy ||
+                  (!rightsAttested &&
+                    !(
+                      sourceType === "URL" &&
+                      platform === "youtube" &&
+                      selectedOptionId.startsWith("thumb_")
+                    ))
+                }
                 onClick={() => void handleSubmitJob()}
                 className="mf-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold disabled:opacity-50"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Start processing
+                {sourceType === "URL" &&
+                platform === "youtube" &&
+                selectedOptionId.startsWith("thumb_")
+                  ? "Download Thumbnail (.JPG)"
+                  : "Start processing"}
               </button>
             </div>
           </div>
