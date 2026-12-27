@@ -52,4 +52,20 @@ describe("MediaFlow API integration smoke tests", () => {
     expect(res.statusCode).toBe(400);
     await app.close();
   });
+
+  it("GET /api/v1/media/direct-download blocks social hosts and SSRF", async () => {
+    const app = await buildApp();
+    const yt = await app.inject({
+      method: "GET",
+      url: "/api/v1/media/direct-download?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"
+    });
+    expect(yt.statusCode).toBe(422);
+
+    const ssrf = await app.inject({
+      method: "GET",
+      url: "/api/v1/media/direct-download?url=http%3A%2F%2F127.0.0.1%2Fsecret.mp4"
+    });
+    expect(ssrf.statusCode).toBe(400);
+    await app.close();
+  });
 });

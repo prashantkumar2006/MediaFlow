@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Image as ImageIcon, Loader2, Music, Sparkles } from "lucide-react";
+import { Download, Image as ImageIcon, Link2, Loader2, Music, Sparkles } from "lucide-react";
 import { formatBytes } from "@mediaflow/shared";
+import { API_URL } from "@/lib/api";
 
 function encodeWavFromAudioBuffer(buffer: AudioBuffer): Blob {
   const numChannels = Math.min(buffer.numberOfChannels, 2);
@@ -57,6 +58,14 @@ function triggerDownload(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+function guessMediaKind(url: string): "video" | "audio" | "image" | "unknown" {
+  const lower = url.split("?")[0].toLowerCase();
+  if (/\.(mp4|webm|mov|m4v)$/.test(lower)) return "video";
+  if (/\.(mp3|m4a|wav|ogg|aac|flac)$/.test(lower)) return "audio";
+  if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) return "image";
+  return "unknown";
+}
+
 export function LocalConverter() {
   const [file, setFile] = useState<File | null>(null);
   const [imageFormat, setImageFormat] = useState<"image/webp" | "image/png" | "image/jpeg">("image/webp");
@@ -64,10 +73,44 @@ export function LocalConverter() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [directUrl, setDirectUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [directError, setDirectError] = useState<string | null>(null);
+
   const baseName = file ? file.name.replace(/\.[^.]+$/, "") : "mediaflow-output";
   const isVideo = file?.type.startsWith("video/");
   const isAudio = file?.type.startsWith("audio/");
   const isImage = file?.type.startsWith("image/");
+
+  const directKind = previewUrl ? guessMediaKind(previewUrl) : "unknown";
+
+  function handleLoadDirectUrl() {
+    setDirectError(null);
+    const trimmed = directUrl.trim();
+    if (!trimmed) {
+      setDirectError("Paste a direct public media file URL (.mp4, .mp3, .m4a, .wav, .webm, or image).");
+      return;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        setDirectError("Only HTTP/HTTPS URLs are supported.");
+        return;
+      }
+      const h = parsed.hostname.toLowerCase();
+      if (
+        ["youtube.com", "youtu.be", "instagram.com", "facebook.com", "fb.watch", "tiktok.com", "snapchat.com", "x.com", "twitter.com"].some(
+          (d) => h === d || h.endsWith(`.${d}`)
+        )
+      ) {
+        setDirectError("Use the YouTube tab above for official thumbnails. Direct Media Link only supports direct .mp4/.mp3/.m4a/.wav/.webm/image file URLs you own or have permission to use.");
+        return;
+      }
+      setPreviewUrl(trimmed);
+    } catch {
+      setDirectError("Please enter a valid URL starting with https://");
+    }
+  }
 
   async function extractWavAudio() {
     if (!file) return;
@@ -162,91 +205,150 @@ export function LocalConverter() {
   }
 
   return (
-    <section className="mf-card mt-8 rounded-3xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-            <Sparkles className="h-3 w-3" />
-            WORKS INSTANTLY • NO SERVER QUEUE
-          </span>
-          <h2 className="mt-2 text-xl font-black tracking-tight">Instant Browser Converter</h2>
-          <p className="mt-1 text-xs text-[var(--mf-muted)]">
-            Convert your own media files right inside your browser—files never even leave your device.
-          </p>
-        </div>
-      </div>
-
-      <label className="mt-5 block cursor-pointer rounded-2xl border-2 border-dashed border-[var(--mf-line)] bg-[var(--mf-bg)] p-5 text-center transition hover:border-[var(--mf-blue)]">
-        <p className="text-sm font-bold">
-          {file ? file.name : "Choose a video, audio, or image file you own"}
-        </p>
+    <div className="mt-8 space-y-6">
+      <section className="mf-card rounded-3xl p-5 sm:p-7">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--mf-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--mf-blue)]">
+          <Link2 className="h-3 w-3" />
+          DIRECT AUTHORIZED MEDIA LINK
+        </span>
+        <h2 className="mt-2 text-xl font-black tracking-tight">Direct File Downloader (.MP4 / .MP3 / .M4A / .WAV)</h2>
         <p className="mt-1 text-xs text-[var(--mf-muted)]">
-          {file
-            ? `${formatBytes(file.size)} • ${file.type || "media file"}`
-            : "Supports extracting WAV audio from video, video frame snapshots, and PNG/JPG/WebP conversion."}
+          Paste a direct public media file URL you own or from royalty-free sources (Pexels, Mixkit, Wikimedia, your CDN). Max 100 MB.
         </p>
-        <input
-          type="file"
-          accept="video/*,audio/*,image/jpeg,image/png,image/webp"
-          className="sr-only"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            setStatus(null);
-            setError(null);
-          }}
-        />
-      </label>
 
-      {file && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {(isVideo || isAudio) && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void extractWavAudio()}
-              className="mf-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60"
-            >
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Music className="h-3.5 w-3.5" />}
-              Extract Audio (.WAV)
-            </button>
-          )}
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+          <input
+            type="url"
+            value={directUrl}
+            onChange={(e) => setDirectUrl(e.target.value)}
+            placeholder="https://example.com/my-video.mp4 or .../audio.mp3"
+            className="mf-input flex-1 text-sm"
+          />
+          <button
+            type="button"
+            onClick={handleLoadDirectUrl}
+            className="mf-btn-primary shrink-0 rounded-xl px-5 py-2.5 text-sm font-bold"
+          >
+            Preview &amp; Ready
+          </button>
+        </div>
 
-          {(isVideo || isImage) && (
-            <>
-              <select
-                value={imageFormat}
-                onChange={(e) => setImageFormat(e.target.value as "image/webp" | "image/png" | "image/jpeg")}
-                aria-label="Output image format"
-                className="mf-input w-auto py-2 text-xs font-semibold"
+        {directError && (
+          <p role="alert" className="mt-3 text-xs font-semibold text-red-600 dark:text-red-300">
+            {directError}
+          </p>
+        )}
+
+        {previewUrl && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-[var(--mf-line)] bg-[var(--mf-bg)] p-4">
+            {directKind === "video" && (
+              <video controls src={previewUrl} className="max-h-72 w-full rounded-xl bg-black" />
+            )}
+            {directKind === "audio" && (
+              <audio controls src={previewUrl} className="w-full" />
+            )}
+            {directKind === "image" && (
+              <img src={previewUrl} alt="Direct media preview" className="max-h-72 rounded-xl object-contain" />
+            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={`${API_URL}/media/direct-download?url=${encodeURIComponent(previewUrl)}`}
+                download
+                className="mf-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
               >
-                <option value="image/webp">WebP</option>
-                <option value="image/png">PNG</option>
-                <option value="image/jpeg">JPG</option>
-              </select>
+                <Download className="h-3.5 w-3.5" />
+                Download File
+              </a>
+              <span className="text-[11px] text-[var(--mf-muted)]">
+                Only download media you own or are licensed to use.
+              </span>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="mf-card rounded-3xl p-5 sm:p-7">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <Sparkles className="h-3 w-3" />
+          WORKS INSTANTLY • NO SERVER QUEUE
+        </span>
+        <h2 className="mt-2 text-xl font-black tracking-tight">Instant Browser Converter</h2>
+        <p className="mt-1 text-xs text-[var(--mf-muted)]">
+          Convert your own media files right inside your browser—files never even leave your device.
+        </p>
+
+        <label className="mt-5 block cursor-pointer rounded-2xl border-2 border-dashed border-[var(--mf-line)] bg-[var(--mf-bg)] p-5 text-center transition hover:border-[var(--mf-blue)]">
+          <p className="text-sm font-bold">
+            {file ? file.name : "Choose a video, audio, or image file you own"}
+          </p>
+          <p className="mt-1 text-xs text-[var(--mf-muted)]">
+            {file
+              ? `${formatBytes(file.size)} • ${file.type || "media file"}`
+              : "Supports extracting WAV audio from video, video frame snapshots, and PNG/JPG/WebP conversion."}
+          </p>
+          <input
+            type="file"
+            accept="video/*,audio/*,image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setStatus(null);
+              setError(null);
+            }}
+          />
+        </label>
+
+        {file && (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {(isVideo || isAudio) && (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void (isVideo ? captureVideoFrame() : convertImage())}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--mf-line)] bg-[var(--mf-panel)] px-4 py-2.5 text-xs font-bold hover:border-[var(--mf-blue)] disabled:opacity-60"
+                onClick={() => void extractWavAudio()}
+                className="mf-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-60"
               >
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isVideo ? <ImageIcon className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-                {isVideo ? "Save Frame Snapshot" : "Convert & Download"}
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Music className="h-3.5 w-3.5" />}
+                Extract Audio (.WAV)
               </button>
-            </>
-          )}
-        </div>
-      )}
+            )}
 
-      {status && (
-        <p role="status" className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-          {status}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-xs font-semibold text-red-600 dark:text-red-300">
-          {error}
-        </p>
-      )}
-    </section>
+            {(isVideo || isImage) && (
+              <>
+                <select
+                  value={imageFormat}
+                  onChange={(e) => setImageFormat(e.target.value as "image/webp" | "image/png" | "image/jpeg")}
+                  aria-label="Output image format"
+                  className="mf-input w-auto py-2 text-xs font-semibold"
+                >
+                  <option value="image/webp">WebP</option>
+                  <option value="image/png">PNG</option>
+                  <option value="image/jpeg">JPG</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void (isVideo ? captureVideoFrame() : convertImage())}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--mf-line)] bg-[var(--mf-panel)] px-4 py-2.5 text-xs font-bold hover:border-[var(--mf-blue)] disabled:opacity-60"
+                >
+                  {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isVideo ? <ImageIcon className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+                  {isVideo ? "Save Frame Snapshot" : "Convert & Download"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {status && (
+          <p role="status" className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {status}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-3 text-xs font-semibold text-red-600 dark:text-red-300">
+            {error}
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
