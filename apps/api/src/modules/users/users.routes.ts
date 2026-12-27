@@ -108,7 +108,11 @@ export async function usersRoutes(fastify: FastifyInstance) {
       })
     ]);
     const env = getEnv();
+    const secure = env.COOKIE_SECURE ?? env.NODE_ENV === "production";
     const clearOpts = {
+      httpOnly: true,
+      secure,
+      sameSite: (secure ? "none" : "lax") as "none" | "lax",
       path: "/",
       domain: env.COOKIE_DOMAIN && env.COOKIE_DOMAIN !== "localhost" ? env.COOKIE_DOMAIN : undefined
     };

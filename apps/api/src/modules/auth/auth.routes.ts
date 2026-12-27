@@ -23,25 +23,29 @@ import type { UserRole } from "@mediaflow/types";
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MINUTES = 15;
 
-function setAuthCookies(reply: FastifyReply, accessToken: string, refreshToken: string) {
+function cookieSecurityOptions() {
   const env = getEnv();
-  const base = {
+  const secure = env.COOKIE_SECURE ?? env.NODE_ENV === "production";
+  // Cross-site HTTPS deployments (e.g. *.vercel.app talking to *.onrender.com) require SameSite=None; Secure
+  const sameSite: "none" | "lax" = secure ? "none" : "lax";
+  return {
     httpOnly: true,
-    secure: env.COOKIE_SECURE ?? env.NODE_ENV === "production",
-    sameSite: "lax" as const,
+    secure,
+    sameSite,
     path: "/",
     domain: env.COOKIE_DOMAIN && env.COOKIE_DOMAIN !== "localhost" ? env.COOKIE_DOMAIN : undefined
   };
+}
+
+function setAuthCookies(reply: FastifyReply, accessToken: string, refreshToken: string) {
+  const env = getEnv();
+  const base = cookieSecurityOptions();
   reply.setCookie(ACCESS_COOKIE, accessToken, { ...base, maxAge: env.JWT_ACCESS_TTL_SECONDS });
   reply.setCookie(REFRESH_COOKIE, refreshToken, { ...base, maxAge: env.JWT_REFRESH_TTL_SECONDS });
 }
 
 function clearAuthCookies(reply: FastifyReply) {
-  const env = getEnv();
-  const opts = {
-    path: "/",
-    domain: env.COOKIE_DOMAIN && env.COOKIE_DOMAIN !== "localhost" ? env.COOKIE_DOMAIN : undefined
-  };
+  const opts = cookieSecurityOptions();
   reply.clearCookie(ACCESS_COOKIE, opts);
   reply.clearCookie(REFRESH_COOKIE, opts);
 }
@@ -391,12 +395,20 @@ export async function authRoutes(fastify: FastifyInstance) {
     return { revoked: true };
   });
 
+  fastify.get("/providers", async () => {
+    const env = getEnv();
+    return {
+      emailPassword: true,
+      googleEnabled: Boolean(
+        env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_CALLBACK_URL
+      )
+    };
+  });
+
   fastify.get("/google", async (_req, reply) => {
     const env = getEnv();
-    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CALLBACK_URL) {
-      throw AppError.unavailable(
-        "Google Sign-In is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_CALLBACK_URL."
-      );
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
+      return reply.redirect(`${env.WEB_ORIGIN}/auth/login?error=google_not_configured`);
     }
     const state = generateOpaqueToken(24);
     const params = new URLSearchParams({
@@ -408,10 +420,7 @@ export async function authRoutes(fastify: FastifyInstance) {
       access_type: "online"
     });
     reply.setCookie("mf_oauth_state", state, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: env.COOKIE_SECURE ?? env.NODE_ENV === "production",
-      path: "/",
+      ...cookieSecurityOptions(),
       maxAge: 300
     });
     return reply.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);

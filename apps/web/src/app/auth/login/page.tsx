@@ -21,6 +21,25 @@ function LoginContent() {
   const [serverError, setServerError] = useState<string | null>(null);
 
   const verifyToken = params.get("verify");
+  const oauthError = params.get("error");
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    apiFetch<{ googleEnabled: boolean }>("/auth/providers")
+      .then((res) => setGoogleEnabled(res.googleEnabled))
+      .catch(() => setGoogleEnabled(false));
+  }, []);
+
+  useEffect(() => {
+    if (!oauthError) return;
+    if (oauthError === "google_not_configured") {
+      setServerError(
+        "Google Sign-In is not configured on the backend yet. Please sign in or register using your email and password below."
+      );
+    } else {
+      setServerError(`Sign-in error: ${oauthError.replace(/_/g, " ")}.`);
+    }
+  }, [oauthError]);
 
   useEffect(() => {
     if (!verifyToken) return;
@@ -108,12 +127,22 @@ function LoginContent() {
           <div className="h-px flex-1 bg-[var(--mf-line)]" />
         </div>
 
-        <a
-          href={`${API_URL}/auth/google`}
-          className="mf-focus flex w-full items-center justify-center rounded-xl border border-[var(--mf-line)] bg-[var(--mf-panel)] py-2.5 text-sm font-bold hover:border-[var(--mf-blue)]"
-        >
-          Continue with Google
-        </a>
+        {googleEnabled ? (
+          <a
+            href={`${API_URL}/auth/google`}
+            className="mf-focus flex w-full items-center justify-center rounded-xl border border-[var(--mf-line)] bg-[var(--mf-panel)] py-2.5 text-sm font-bold hover:border-[var(--mf-blue)]"
+          >
+            Continue with Google
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="flex w-full cursor-not-allowed items-center justify-center rounded-xl border border-[var(--mf-line)] bg-[var(--mf-bg)] py-2.5 text-xs font-semibold text-[var(--mf-muted)] opacity-80"
+          >
+            Google Sign-In unavailable (use email &amp; password above)
+          </button>
+        )}
 
         <p className="mt-6 text-center text-xs text-[var(--mf-muted)]">
           New to MediaFlow?{" "}
