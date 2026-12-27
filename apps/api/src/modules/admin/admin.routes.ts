@@ -6,7 +6,7 @@ import {
   paginationQuerySchema
 } from "@mediaflow/validation";
 import { prisma } from "../../lib/prisma.js";
-import { getProcessingQueue } from "../../lib/redis.js";
+import { getProcessingQueue, isRedisConfigured } from "../../lib/redis.js";
 import { AppError } from "../../lib/errors.js";
 import { getLivePlatformIntegrationStatus, getLiveSttStatus } from "../platforms/providers.js";
 import type { PlatformSlug } from "@mediaflow/types";
@@ -45,9 +45,11 @@ export async function adminRoutes(fastify: FastifyInstance) {
       prisma.subscription.count({ where: { status: { in: ["ACTIVE", "TRIALING"] } } }),
       prisma.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } } }),
       prisma.apiUsage.count({ where: { createdAt: { gte: since24h } } }),
-      getProcessingQueue()
-        .getJobCounts("waiting", "active", "completed", "failed", "delayed")
-        .catch(() => null)
+      isRedisConfigured()
+        ? getProcessingQueue()
+            .getJobCounts("waiting", "active", "completed", "failed", "delayed")
+            .catch(() => null)
+        : Promise.resolve(null)
     ]);
 
     return {

@@ -3,7 +3,7 @@ import { createJobSchema, paginationQuerySchema } from "@mediaflow/validation";
 import { REDIS_CHANNELS } from "@mediaflow/shared";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
-import { createRedisSubscriber, getProcessingQueue } from "../../lib/redis.js";
+import { createRedisSubscriber, getProcessingQueue, isRedisConfigured } from "../../lib/redis.js";
 import { assertJobQuotaAvailable, incrementJobUsage } from "../usage/usage.service.js";
 import {
   createPresignedDownloadUrl
@@ -81,6 +81,12 @@ export async function processingRoutes(fastify: FastifyInstance) {
     async (req, reply) => {
       const data = createJobSchema.parse(req.body);
       const userId = req.auth!.userId;
+
+      if (!isRedisConfigured()) {
+        throw AppError.unavailable(
+          "Background processing worker (Redis) is not connected on this deployment yet. Configure REDIS_URL and deploy @mediaflow/worker to process jobs."
+        );
+      }
 
       if (data.toolCategory === "TRANSCRIPTION" && getLiveSttStatus() !== "CONNECTED") {
         throw AppError.unavailable(
@@ -204,12 +210,14 @@ export async function processingRoutes(fastify: FastifyInstance) {
       throw AppError.badRequest(`Job is already ${job.status.toLowerCase()}.`);
     }
 
-    const queue = getProcessingQueue();
-    const bullJob = await queue.getJob(job.id).catch(() => null);
-    if (bullJob) {
-      const state = await bullJob.getState().catch(() => "");
-      if (state === "waiting" || state === "delayed") {
-        await bullJob.remove().catch(() => undefined);
+    if (isRedisConfigured()) {
+      const queue = getProcessingQueue();
+      const bullJob = await queue.getJob(job.id).catch(() => null);
+      if (bullJob) {
+        const state = await bullJob.getState().catch(() => "");
+        if (state === "waiting" || state === "delayed") {
+          await bullJob.remove().catch(() => undefined);
+        }
       }
     }
 

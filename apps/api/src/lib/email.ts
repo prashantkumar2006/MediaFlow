@@ -32,15 +32,12 @@ export async function sendEmail(msg: EmailMessage): Promise<{ delivered: boolean
     return { delivered: true, provider: "resend" };
   }
 
-  // In local/dev mode, print non-production notification preview instead of pretending external delivery.
-  if (env.NODE_ENV !== "production") {
-    console.info("[EMAIL:CONSOLE_PREVIEW]", {
-      to: msg.to,
-      subject: msg.subject,
-      textPreview: msg.text.slice(0, 240)
-    });
-    return { delivered: false, provider: "console" };
-  }
-
-  throw new Error("Email provider is not configured for production.");
+  // Console fallback when EMAIL_PROVIDER=console (useful for local dev or initial free-tier launch before Resend is wired)
+  console.info("[EMAIL:CONSOLE_PREVIEW]", {
+    to: msg.to,
+    subject: msg.subject,
+    env: env.NODE_ENV,
+    textPreview: msg.text.slice(0, 240)
+  });
+  return { delivered: false, provider: "console" };
 }

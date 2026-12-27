@@ -2,15 +2,29 @@ import { Redis } from "ioredis";
 import { Queue } from "bullmq";
 import { QUEUE_NAMES } from "@mediaflow/shared";
 import { getEnv } from "../config/env.js";
+import { AppError } from "./errors.js";
 
 let redisClient: Redis | null = null;
 let processingQueue: Queue | null = null;
 let cleanupQueue: Queue | null = null;
 
+export function isRedisConfigured(): boolean {
+  return Boolean(getEnv().REDIS_URL);
+}
+
+function requireRedisUrl(): string {
+  const url = getEnv().REDIS_URL;
+  if (!url) {
+    throw AppError.unavailable(
+      "Background processing queue (Redis + Worker) is not connected on this free deployment yet. Set REDIS_URL and start @mediaflow/worker to enable FFmpeg jobs and live SSE progress."
+    );
+  }
+  return url;
+}
+
 export function getRedis(): Redis {
   if (!redisClient) {
-    const env = getEnv();
-    redisClient = new Redis(env.REDIS_URL, {
+    redisClient = new Redis(requireRedisUrl(), {
       maxRetriesPerRequest: null,
       enableReadyCheck: true,
       lazyConnect: false
@@ -20,8 +34,7 @@ export function getRedis(): Redis {
 }
 
 export function createRedisSubscriber(): Redis {
-  const env = getEnv();
-  return new Redis(env.REDIS_URL, {
+  return new Redis(requireRedisUrl(), {
     maxRetriesPerRequest: null
   });
 }

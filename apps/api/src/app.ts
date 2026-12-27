@@ -8,7 +8,7 @@ import { ERROR_CODES } from "@mediaflow/shared";
 import { getEnv } from "./config/env.js";
 import { AppError } from "./lib/errors.js";
 import { prisma } from "./lib/prisma.js";
-import { getRedis } from "./lib/redis.js";
+import { getRedis, isRedisConfigured } from "./lib/redis.js";
 import { authPlugin } from "./plugins/auth.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { usersRoutes } from "./modules/users/users.routes.js";
@@ -112,8 +112,12 @@ export async function buildApp() {
   app.get("/ready", async (_req, reply) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
-      await getRedis().ping();
-      return { status: "ready", db: "ok", redis: "ok" };
+      let redisStatus: "ok" | "not_configured" = "not_configured";
+      if (isRedisConfigured()) {
+        await getRedis().ping();
+        redisStatus = "ok";
+      }
+      return { status: "ready", db: "ok", redis: redisStatus };
     } catch (err) {
       return reply.status(503).send({
         status: "not_ready",
